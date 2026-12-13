@@ -571,31 +571,7 @@ export function renderHome(container, { forceFullRender = false } = {}) {
 
     target.innerHTML = `
       <div class="maps-hub">
-        <div class="maps-hero-card slide-up">
-          <div class="maps-hero-left">
-            <div class="maps-radar-icon" aria-hidden="true">
-              <span class="radar-ring"></span>
-              <span class="radar-ring radar-ring-2"></span>
-              <span class="radar-core">🗺️</span>
-            </div>
-            <div>
-              <div class="maps-eyebrow">FOOD MAP · SOLBIA'S MAPS</div>
-              <h2 class="maps-hero-title">Bản Đồ Quán Ngon & Điểm Hẹn</h2>
-              <p class="maps-hero-desc">Nơi lưu giữ tất cả tọa độ quán ăn ngon, góc cà phê quen và địa điểm hẹn hò của hai đứa.</p>
-            </div>
-          </div>
-
-          <div class="maps-hero-actions">
-            <a href="${FOOD_MAP_URL}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
-              🚀 Mở Food Map ↗
-            </a>
-            <button class="btn btn-secondary" id="btn-expand-map">
-              ${isMapExpanded ? '🗗 Thu gọn khung' : '⛶ Toàn màn hình'}
-            </button>
-          </div>
-        </div>
-
-        <div class="maps-quick-strip slide-up" style="animation-delay: 0.06s;">
+        <div class="maps-quick-strip slide-up">
           <span class="maps-strip-label">Gợi ý khám phá:</span>
           ${categories
             .map(
@@ -647,7 +623,6 @@ export function renderHome(container, { forceFullRender = false } = {}) {
     const iframe = target.querySelector('#food-map-iframe');
     const skeleton = target.querySelector('#maps-skeleton');
     const frameCard = target.querySelector('#food-map-frame-card');
-    const heroExpandBtn = target.querySelector('#btn-expand-map');
     const toolbarExpandBtn = target.querySelector('#btn-toggle-map-expand');
 
     const hideSkeleton = () => {
@@ -662,15 +637,11 @@ export function renderHome(container, { forceFullRender = false } = {}) {
       isMapExpanded = nextVal;
       frameCard?.classList.toggle('is-expanded', isMapExpanded);
       syncMapBodyLock();
-      if (heroExpandBtn) {
-        heroExpandBtn.textContent = isMapExpanded ? '🗗 Thu gọn khung' : '⛶ Toàn màn hình';
-      }
       if (toolbarExpandBtn) {
         toolbarExpandBtn.textContent = isMapExpanded ? '✕ Đóng rộng' : '⛶ Mở rộng';
       }
     };
 
-    heroExpandBtn?.addEventListener('click', () => setExpanded(!isMapExpanded));
     toolbarExpandBtn?.addEventListener('click', () => setExpanded(!isMapExpanded));
 
     mapEscListener = (e) => {
