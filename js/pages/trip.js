@@ -491,6 +491,9 @@ export function renderTrip(container, tripId) {
             caption: '',
             createdAt: new Date().toISOString()
           });
+          if (type === 'image' && !trip.coverMediaKey) {
+            trip.coverMediaKey = mediaKey;
+          }
         } catch (err) {
           console.error(err);
           showToast(`Lỗi khi tải tệp ${file.name}`, 'error');
@@ -532,6 +535,22 @@ export function renderTrip(container, tripId) {
         }
       });
 
+      if (item.type !== 'video') {
+        const isCurrentCover = trip.coverMediaKey === item.mediaKey;
+        const coverBtn = document.createElement('button');
+        coverBtn.className = `btn-icon btn-sm media-cover-btn ${isCurrentCover ? 'is-cover' : ''}`;
+        coverBtn.innerText = '⭐';
+        coverBtn.title = isCurrentCover ? 'Đang là ảnh bìa chuyến đi' : 'Đặt làm ảnh bìa chuyến đi';
+        coverBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          trip.coverMediaKey = item.mediaKey;
+          TripStore.save(trip);
+          renderMemories();
+          showToast('Đã đặt làm ảnh bìa chuyến đi! ⭐');
+        });
+        overlay.appendChild(coverBtn);
+      }
+
       const delBtn = document.createElement('button');
       delBtn.className = 'btn-icon btn-sm';
       delBtn.innerText = '🗑️';
@@ -541,6 +560,14 @@ export function renderTrip(container, tripId) {
           onConfirm: async () => {
             await MediaStore.delete(item.mediaKey);
             trip.media = trip.media.filter(m => m.id !== item.id);
+            if (trip.coverMediaKey === item.mediaKey) {
+              const nextImg = trip.media.find(m => m && m.mediaKey && m.type !== 'video');
+              if (nextImg) {
+                trip.coverMediaKey = nextImg.mediaKey;
+              } else {
+                delete trip.coverMediaKey;
+              }
+            }
             TripStore.save(trip);
             renderMemories();
             showToast('Đã xóa tệp media');

@@ -1802,8 +1802,15 @@ body::after {
   top: 8px;
   right: 8px;
   display: flex;
-  gap: 4px;
+  gap: 6px;
   z-index: 3;
+}
+
+.media-cover-btn.is-cover {
+  background: linear-gradient(135deg, #F59E0B, #F43F5E);
+  color: #FFFFFF;
+  border-color: transparent;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
 }
 
 .media-caption {

@@ -105,6 +105,37 @@ function getTripStatusInfo(trip, todayStr) {
   };
 }
 
+function getCoverCandidateKeys(trip) {
+  const keys = [];
+  if (trip.coverMediaKey) {
+    keys.push(trip.coverMediaKey);
+  }
+  (trip.media || []).forEach((m) => {
+    if (m && m.mediaKey && m.type !== 'video') {
+      keys.push(m.mediaKey);
+    }
+  });
+  (trip.days || []).forEach((d) => {
+    (d.activities || []).forEach((a) => {
+      if (a && a.photoKey) {
+        keys.push(a.photoKey);
+      }
+    });
+  });
+  return [...new Set(keys)];
+}
+
+async function resolveTripCoverBlob(trip) {
+  const candidates = getCoverCandidateKeys(trip);
+  for (const key of candidates) {
+    const blob = await MediaStore.get(key);
+    if (blob && (!blob.type || blob.type.startsWith('image/'))) {
+      return { key, blob };
+    }
+  }
+  return null;
+}
+
 function sortTripsFarthestFirst(trips) {
   return [...trips].sort((a, b) => {
     const keyA = a.startDate || '9999-12-31';
@@ -501,23 +532,19 @@ export function renderHome(container, { forceFullRender = false } = {}) {
 
       grid.appendChild(card);
 
-      if (trip.coverMediaKey) {
-        MediaStore.get(trip.coverMediaKey).then((blob) => {
-          if (blob) {
-            const url = URL.createObjectURL(blob);
-            homeObjectUrls.push(url);
-            const coverEl = document.getElementById(`cover-${trip.id}`);
-            if (coverEl && !coverEl.querySelector('.trip-cover-img')) {
-              const img = document.createElement('img');
-              img.src = url;
-              img.alt = trip.name || 'Trip cover';
-              img.className = 'trip-cover-img';
-              coverEl.appendChild(img);
-              coverEl.querySelector('.trip-cover-placeholder')?.remove();
-            }
-          }
-        });
-      }
+      resolveTripCoverBlob(trip).then((res) => {
+        if (!res || !card.isConnected) return;
+        const coverEl = card.querySelector('.trip-card-image');
+        if (!coverEl || coverEl.querySelector('.trip-cover-img')) return;
+        const url = URL.createObjectURL(res.blob);
+        homeObjectUrls.push(url);
+        const img = document.createElement('img');
+        img.src = url;
+        img.alt = trip.name || 'Trip cover';
+        img.className = 'trip-cover-img';
+        coverEl.appendChild(img);
+        coverEl.querySelector('.trip-cover-placeholder')?.remove();
+      });
     });
 
     target.querySelectorAll('.btn-edit-trip').forEach((btn) => {
