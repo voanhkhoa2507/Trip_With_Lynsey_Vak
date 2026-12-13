@@ -9,6 +9,19 @@ function clearUrls() {
   objectUrls = [];
 }
 
+function getLocalTodayStr(d = new Date()) {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function daysBetween(fromDateStr, toDateStr) {
+  const from = new Date(`${fromDateStr}T00:00:00`);
+  const to = new Date(`${toDateStr}T00:00:00`);
+  return Math.round((to - from) / 86400000);
+}
+
 export function renderTrip(container, tripId) {
   const trip = TripStore.getById(tripId);
 
@@ -63,49 +76,52 @@ export function renderTrip(container, tripId) {
   }, 2000); // Tăng delay lên 2 giây
 
   const today = new Date();
-  const todayStr = today.toISOString().split('T')[0];
+  const todayStr = getLocalTodayStr(today);
   let statusText = 'Chưa có lịch';
   let statusSub = 'Hãy cập nhật ngày đi';
   let statusIcon = '📅';
+  let statusCardModifier = 'love-card--sky';
 
   if (trip.endDate && trip.endDate < todayStr) {
     statusText = 'Đã kết thúc';
-    statusSub = '';
+    statusSub = 'Hành trình kỷ niệm ✨';
     statusIcon = '✅';
+    statusCardModifier = 'love-card--lavender';
   } else if (trip.startDate && trip.startDate <= todayStr && (!trip.endDate || trip.endDate >= todayStr)) {
     statusText = 'Đang diễn ra 🥰';
-    statusSub = '';
+    statusSub = 'Tận hưởng chuyến đi!';
     statusIcon = '🎉';
+    statusCardModifier = 'love-card--mint';
   } else if (trip.startDate && trip.startDate > todayStr) {
-    const tripStart = new Date(trip.startDate);
-    const daysLeft = Math.max(0, Math.ceil((tripStart - today) / (1000 * 60 * 60 * 24)));
+    const daysLeft = Math.max(0, daysBetween(todayStr, trip.startDate));
     statusText = `${daysLeft} <small>ngày nữa</small>`;
     statusSub = `Bắt đầu: ${formatDate(trip.startDate)}`;
     statusIcon = '✈️';
+    statusCardModifier = 'love-card--rose';
   }
 
   container.innerHTML = `
-    <div class="page-header" style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px; margin-bottom: 24px;">
-      <div style="display:flex; align-items:center; gap:12px;">
-        <button class="back-btn btn-icon" onclick="window.location.hash='#/'">←</button>
+    <div class="page-header trip-detail-header">
+      <div class="trip-header-left">
+        <button class="back-btn btn-icon" onclick="window.location.hash='#/'" title="Về trang chủ">←</button>
         <div>
-          <h2 class="page-title" style="margin-bottom: 4px; font-size: 1.5rem;">${trip.name}</h2>
-          <span class="badge badge-primary">${trip.destination || 'N/A'}</span>
+          <h2 class="page-title">${trip.name}</h2>
+          <span class="badge badge-primary">📍 ${trip.destination || 'N/A'}</span>
         </div>
       </div>
       
-      <div style="display:flex; align-items:stretch; gap:12px; flex-wrap: wrap;">
-        <div class="love-card" style="padding: 10px 16px; min-width: 200px; margin: 0; flex: 1;">
-          <div class="love-card-icon" style="width:40px; height:40px; font-size:1.2rem;">${statusIcon}</div>
+      <div class="trip-header-right">
+        <div class="love-card trip-status-summary ${statusCardModifier}">
+          <div class="love-card-icon">${statusIcon}</div>
           <div class="love-card-body">
-            <div class="love-card-title" style="font-size: 0.7rem;">TRẠNG THÁI</div>
-            <div class="love-card-val" style="font-size: 1.1rem;">${statusText}</div>
-            <div style="font-size:0.7rem; color:var(--color-text-secondary); margin-top:2px;">${statusSub}</div>
+            <div class="love-card-title">TRẠNG THÁI</div>
+            <div class="love-card-val">${statusText}</div>
+            <div class="love-card-sub">${statusSub}</div>
           </div>
         </div>
         
-        <button class="btn btn-secondary btn-sm" id="btn-boarding-pass" style="box-shadow:var(--shadow-clay); display:flex; flex-direction:column; align-items:center; justify-content:center; padding: 0 16px;">
-          <span style="font-size:1.2rem; margin-bottom:4px;">🎫</span>
+        <button class="btn btn-secondary btn-sm trip-bp-btn" id="btn-boarding-pass">
+          <span class="trip-bp-icon">🎫</span>
           <span>Vé kỷ niệm</span>
         </button>
       </div>
@@ -118,17 +134,17 @@ export function renderTrip(container, tripId) {
       </div>
 
       <div class="penalty-card clay-card">
-        <div class="penalty-card-header" style="display:flex; justify-content:space-between; align-items:center;">
+        <div class="penalty-card-header">
           <span>⚡ Phạt</span>
-          <button class="btn btn-sm btn-secondary" id="btn-add-penalty" style="padding: 2px 8px; font-size: 0.8rem;">+ Thêm</button>
+          <button class="btn btn-sm btn-secondary" id="btn-add-penalty" style="padding: 4px 10px; font-size: 0.8rem;">+ Thêm</button>
         </div>
         <div class="penalty-list">
           ${trip.penalties.map(p => `
-            <div class="penalty-item" style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
+            <div class="penalty-item">
               <span class="penalty-label">${p.label}</span>
-              <div style="display:flex; align-items:center; gap:8px;">
-                <input type="number" min="0" class="penalty-input" data-id="${p.id}" value="${p.count}" style="width:60px;">
-                <button class="btn-icon btn-sm btn-del-penalty" data-id="${p.id}" style="width:24px; height:24px; font-size:12px;" title="Xóa">🗑️</button>
+              <div class="penalty-item-controls">
+                <input type="number" min="0" class="penalty-input" data-id="${p.id}" value="${p.count}">
+                <button class="btn-icon btn-sm btn-del-penalty" data-id="${p.id}" title="Xóa">🗑️</button>
               </div>
             </div>
           `).join('')}
@@ -204,6 +220,20 @@ export function renderTrip(container, tripId) {
   renderSchedule();
   renderMemories();
   renderReceipts();
+
+  // Subtle spotlight hover tracking for cards on trip detail page
+  if (!container.dataset.spotlightBound) {
+    container.dataset.spotlightBound = 'true';
+    container.addEventListener('pointermove', (e) => {
+      const card = e.target.closest('.clay-card, .love-card, .day-card, .receipt-card, .media-card, .trip-card, .maps-hero-card');
+      if (!card) return;
+      const rect = card.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * 100;
+      const y = ((e.clientY - rect.top) / rect.height) * 100;
+      card.style.setProperty('--mouse-x', `${x.toFixed(1)}%`);
+      card.style.setProperty('--mouse-y', `${y.toFixed(1)}%`);
+    });
+  }
 
   // --- Sub-render functions ---
 
@@ -1055,7 +1085,8 @@ export function renderTrip(container, tripId) {
 
 function formatDate(dateStr) {
   if (!dateStr) return '...';
-  const d = new Date(dateStr);
+  const normalized = /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? `${dateStr}T00:00:00` : dateStr;
+  const d = new Date(normalized);
   return isNaN(d.getTime()) ? dateStr : d.toLocaleDateString('vi-VN');
 }
 
